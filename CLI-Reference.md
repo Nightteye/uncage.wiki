@@ -6,95 +6,107 @@
 uncage [url] [options]
 ```
 
-Or run directly without installing:
+When you run Uncage from a source checkout, use:
 
 ```bash
-npx @nightteye/uncage [url] [options]
+npm run uncage -- [url] [options]
 ```
 
-If you omit the URL, the web UI opens instead.
+Omit the URL to open the Web UI. The npm command for v1.1.0 is available after that version is published to npm.
 
 ## Arguments
 
 | Argument | Required | Description |
 |----------|----------|-------------|
-| `url` | No | The target URL to clone. If not provided, the web UI launches. |
+| `url` | No | Website URL to clone. Without it, Uncage opens the Web UI. |
 
 ## Options
 
-### Output
+### Output and Web UI
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `-o, --output <dir>` | Site hostname | Name of the output folder inside `output/`. |
+| `-o, --output <dir>` | Site hostname | Output folder name under `output/`. |
+| `--ui` | Off | Open the Web UI even when a URL is provided. |
+| `--port <number>` | `8787` | Port for the Web UI server. |
 
 ### Crawling
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--max-pages <number>` | 50 | Maximum number of pages to crawl. |
-| `--max-depth <number>` | Unlimited | Maximum link depth from the seed page. 0 means only the seed page. |
-| `--timeout <ms>` | 30000 | How long to wait for each page to load, in milliseconds. |
-| `--ignore-robots` | Off | Ignore robots.txt rules. Only use this on sites you own. |
-| `--priority-only` | Off | Only crawl pages with a sitemap priority of 0.5 or higher. |
+| `--max-pages <number>` | `50` | Maximum pages to crawl. This is a hard cap, including when sitemaps list more pages. |
+| `--max-depth <number>` | Unlimited | Maximum link depth from the seed. `0` crawls only the seed page. |
+| `--priority-only` | Off | Crawl the seed, navigation pages, and sitemap pages with priority `0.5` or higher. |
+| `--ignore-robots` | Off | Ignore `robots.txt` rules and crawl delay. Use only when you have permission to do so. |
+| `--timeout <ms>` | `30000` | Page navigation timeout in milliseconds. |
+
+By default, Uncage reads `robots.txt`, follows the target site's rules, and honors `Crawl-delay`. Sitemaps affect crawl order but never increase `--max-pages`. See [How It Works](How-It-Works) for discovery and ranking details.
 
 ### Browser
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--no-headless` | Off | Show the browser window while crawling. Useful for debugging. |
-| `--safe-mode` | Off | Disable JavaScript execution. Faster, but cannot render single-page apps. |
+| `--no-headless` | Off | Show the Chromium browser window during the crawl. |
+| `--safe-mode` | Off | Disable JavaScript execution. This is faster but cannot render SPAs. |
 
 ### Assets
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--skip-deps` | Off | Skip recursive JavaScript module dependency resolution. |
-| `--allow-url <pattern>` | None | Allow asset URLs matching this glob pattern. Can be used multiple times. |
-| `--block-url <pattern>` | None | Block asset URLs matching this glob pattern. Can be used multiple times. |
-| `--max-memory <mb>` | 0 (unlimited) | Maximum memory in MB for page buffers. |
+| `--skip-deps` | Off | Skip recursive JavaScript module dependency scanning. |
+| `--max-memory <mb>` | `0` (unlimited) | Maximum memory for page buffers. |
+| `--allow-url <pattern>` | None | Allow asset URLs matching a glob pattern. Can be repeated. |
+| `--block-url <pattern>` | None | Block asset URLs matching a glob pattern. Can be repeated. |
 
-### Post-Processing
+Asset allow and block filters apply only to downloaded assets. They do not filter page navigations or replace robots rules.
+
+### CSS and Scripts
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--no-purge` | Off | Skip PurgeCSS. Keeps all CSS classes, even unused ones. Turn this on if dynamic styles look broken. |
+| `--purge-css` | Off | Remove CSS selectors that appear unused in captured HTML. This can affect styles added by JavaScript. |
+| `--no-purge` | Off | Legacy compatibility flag. CSS selectors are already preserved by default. |
 | `--keep-analytics` | Off | Keep third-party analytics and tracking scripts in the export. |
 
-### Web UI
+### Examples
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--ui` | Off | Open the web UI even when a URL is provided. |
-| `--port <number>` | 8787 | Port for the web UI server. |
-
-## Examples
-
-Clone a single page:
+Clone one page:
 
 ```bash
 uncage https://example.com --max-depth 0
 ```
 
-Clone an entire site with a custom output folder:
+Limit the export to the seed, navigation, and high-priority sitemap pages:
 
 ```bash
-uncage https://example.com -o my-site
+uncage https://example.com --priority-only
 ```
 
-Clone with the browser visible (for debugging):
+Set a page and depth cap:
+
+```bash
+uncage https://example.com --max-pages 100 --max-depth 3
+```
+
+Ignore robots rules only when permitted:
+
+```bash
+uncage https://example.com --ignore-robots
+```
+
+Opt in to removing unused CSS selectors:
+
+```bash
+uncage https://example.com --purge-css
+```
+
+Show the browser during a crawl:
 
 ```bash
 uncage https://example.com --no-headless
 ```
 
-Clone without CSS purging (if the export looks broken):
-
-```bash
-uncage https://example.com --no-purge
-```
-
-Launch the web UI on a different port:
+Launch the Web UI on another port:
 
 ```bash
 uncage --port 9000
