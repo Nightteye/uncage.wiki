@@ -1,78 +1,76 @@
 # Getting Started
 
+Uncage v1.1.0 captures rendered websites and exports static HTML, CSS, and JavaScript. The experimental React cloner is paused indefinitely; see the [pivot announcement](https://github.com/Nightteye/uncage/blob/main/docs/ANNOUNCEMENT.md).
+
 ## Requirements
 
-- Node.js 18 or newer.
-- A Chromium browser (Playwright will download one automatically on first run).
-
-## Quick Start (No Install Needed)
-
-You can run Uncage immediately with `npx`:
+- Node.js `22.13` or newer for v1.1.0.
+- npm.
+- Chromium installed with Playwright before your first crawl:
 
 ```bash
-# Launch the Web UI at http://localhost:8787
-npx @nightteye/uncage
-
-# Or clone directly via CLI
-npx @nightteye/uncage https://example.com
+npx playwright install chromium
 ```
 
-## Installation Options
+## Install v1.1.0 from GitHub
 
-### Option 1: Global CLI (Recommended)
-
-Install Uncage globally so you can use the `uncage` command anywhere:
+The v1.1.0 npm package command works once that version is available on npm. To use the current release from source:
 
 ```bash
-npm install -g @nightteye/uncage
-
-# Run CLI
-uncage https://example.com
-
-# Launch Web UI
-uncage
-```
-
-### Option 2: From Source
-
-```bash
-git clone https://github.com/Nightteye/uncage.git
+git clone --branch v1.1.0 --single-branch https://github.com/Nightteye/uncage.git
 cd uncage
 npm install
 npx playwright install chromium
 npm start
 ```
 
-## Your First Export
+This opens the browser UI at `http://localhost:8787`.
+
+## Run from npm
+
+When v1.1.0 is published to npm, launch the UI with:
+
+```bash
+npx @nightteye/uncage@1.1.0
+```
+
+Or clone a site directly from the terminal:
+
+```bash
+npx @nightteye/uncage@1.1.0 https://example.com -o example-site
+```
+
+## Make Your First Export
 
 ### Using the Web UI
 
+1. Start the UI with `npm start` from the source folder, or use the npm command above when the package is available.
+2. Paste a full website URL, such as `https://example.com`.
+3. Set an output folder if you want a custom name.
+4. Open **Advanced** to set the page cap, link depth, robots policy, or priority-only mode.
+5. Start the export and follow its progress card.
+
+### Using the CLI from Source
+
 ```bash
-npx @nightteye/uncage
+npm run uncage -- https://example.com -o example-site
 ```
 
-This opens a browser dashboard at `http://localhost:8787`. Paste a URL, click "Start Export", and watch real-time progress in the instance card. Your files will be saved in `output/<site-name>/`.
+## Review and Preview the Export
 
-### Using the CLI
+Exports are written to `output/<folder-name>/`. Each contains the captured pages, local assets, and `export-report.json` with missing pages, assets, broken local references, and external resources.
 
-```bash
-uncage https://example.com
-```
-
-This runs the cloner directly in your terminal. Output goes to `output/example.com/` by default.
-
-## Verify the Export
-
-After exporting, you can preview the cloned site locally:
+Open the local preview from the Web UI card, or run this from the export folder:
 
 ```bash
-cd output/example.com
+cd output/example-site
 npm run preview
 ```
 
-*(If you used the Web UI, an automated preview server is already launched on an available port like `http://localhost:7000`).*
+The output is static and can be deployed to any static web host. Preview it and check `export-report.json` before deploying.
 
 ## Next Steps
 
-- Read the [[Web UI Guide]] to learn about the 2x2 grid, .ZIP downloads, and options like depth limits.
-- Read the [[CLI Reference]] for all available command-line flags.
+- Read the [Web UI Guide](Web-UI-Guide) for advanced controls and reports.
+- Read the [CLI Reference](CLI-Reference) for every command option.
+- Read [How It Works](How-It-Works) for robots, sitemaps, crawl ranking, CSS, and plugins.
