@@ -2,87 +2,43 @@
 
 ## The exported site looks broken or unstyled
 
-**Cause**: PurgeCSS removed CSS classes that are added dynamically by JavaScript at runtime. The purger only sees classes in the static HTML, so it thinks the dynamic ones are unused.
+CSS selectors are preserved by default. If you enabled `--purge-css`, try the export again without it; JavaScript may add classes that do not appear in the captured HTML. Also open `export-report.json` to check for missing assets and broken local references.
 
-**Fix**: Re-export with CSS purging disabled:
+## Pages are missing
 
-```bash
-npx tsx src/index.ts https://example.com --no-purge
-```
+The default page cap is `50`. Increase `--max-pages` or remove the `--max-depth` limit if you need to explore more of the site. Check whether **Priority pages only** is enabled, because it excludes pages that are neither navigation links nor high-priority sitemap entries. If the seed page is disallowed by `robots.txt`, the crawl stops before page capture.
 
-Or in the Web UI, check "Skip CSS purge" under Advanced options.
+## The export takes a long time
 
----
+A site may have many pages, a large JavaScript dependency tree, or a long `Crawl-delay`. Try lowering `--max-pages`, setting `--max-depth`, or using `--skip-deps`. `--safe-mode` disables JavaScript and may be faster, but it cannot render SPAs.
 
-## Some pages are missing from the export
+## Images, fonts, or other assets are missing
 
-**Cause**: The default page limit is 50, or the depth limit cut off deeper pages.
+Check `export-report.json` for missing assets or local references. Some assets load only after scrolling or interaction and may not appear during capture. The CLI's `--allow-url` and `--block-url` options filter downloaded assets only.
 
-**Fix**: Increase the limits:
+## The seed or a page is blocked by robots.txt
 
-```bash
-npx tsx src/index.ts https://example.com --max-pages 200 --max-depth 5
-```
+Uncage follows `robots.txt` by default. Check its rules for the `Uncage` user agent and then `*`. If the site disallows the seed, the crawl stops. If the policy cannot be fetched, Uncage warns and continues. You can bypass the policy with `--ignore-robots` or the Web UI toggle only when you have permission; doing so also ignores `Crawl-delay`.
 
----
+## The site blocks the browser
 
-## The export takes a very long time
+Some sites may show a CAPTCHA, bot check, login page, or blank response. Uncage cannot guarantee a workaround. Only capture sites you have permission to access.
 
-**Cause**: The site has many pages, or JavaScript dependency resolution is scanning a large module tree.
+## `EPERM` or access denied on Windows
 
-**Fix**: Try these options to speed things up:
-
-- Lower `--max-pages` to limit scope.
-- Set `--max-depth 1` or `--max-depth 2` to avoid crawling deep into the site.
-- Use `--skip-deps` to skip JavaScript module scanning.
-- Use `--safe-mode` to disable JavaScript entirely (fastest, but cannot render SPAs).
-
----
-
-## Images or fonts are missing
-
-**Cause**: The browser may not have loaded those resources during the crawl (lazy-loaded content, or the page was not scrolled).
-
-**Fix**: Currently there is no automatic scroll-to-bottom feature. If important assets are missing, try visiting the page with `--no-headless` to see what is happening during the crawl.
-
----
-
-## "EPERM" or "Access denied" errors on Windows
-
-**Cause**: Another program (antivirus, file indexer, or a previous Node process) has a lock on files in the output directory.
-
-**Fix**:
-1. Close any file explorer windows pointing to the `output/` folder.
-2. Stop any running Uncage server processes.
-3. Try again. If the problem persists, restart your terminal.
-
----
-
-## The site blocks the crawler
-
-**Cause**: Some sites detect automated browsers and serve a CAPTCHA or blank page.
-
-**Fix**: Uncage uses stealth plugins to avoid detection, but some sites are aggressive. There is no guaranteed workaround. Only clone sites you have permission to access.
-
----
+Another program may have a file in the output folder open. Close file explorer windows, preview servers, and editors that use the folder, then try again. If it continues, restart the terminal and use the latest Uncage release.
 
 ## Port 8787 is already in use
 
-**Cause**: Another instance of Uncage (or another program) is using that port.
-
-**Fix**: Start the UI on a different port:
+Start the UI on another port:
 
 ```bash
-npx tsx src/index.ts --port 9000
+uncage --port 9000
 ```
 
----
+## Playwright says Chromium is missing
 
-## "Playwright browser not found" error
-
-**Cause**: Playwright's Chromium binary was not installed.
-
-**Fix**:
+Install the browser before starting a crawl:
 
 ```bash
 npx playwright install chromium
