@@ -1,86 +1,35 @@
 # How It Works
 
-## Overview
+Uncage visits pages in a real Chromium browser, captures the rendered HTML and downloaded assets, then writes a static HTML, CSS, and JavaScript project. It does not copy a site's backend or CMS.
 
-Uncage clones websites by launching a real browser (Chromium via Playwright), loading each page, intercepting every network request, and saving the results as static files. The output is a self-contained folder that can be opened directly in a browser or deployed to any static host.
+## 1. Check the Crawl Policy
 
-## Pipeline
+Unless robots handling is turned off, Uncage fetches `robots.txt` before crawling. It uses rules for the `Uncage` user agent, falling back to `*` when there is no matching group. It applies the longest matching `Allow` or `Disallow` rule and honors `Crawl-delay`.
 
-The cloning process runs in this order:
+If `robots.txt` cannot be fetched, Uncage warns and continues without a policy. If the seed URL is disallowed, the crawl stops before page capture. `--ignore-robots` skips both the rules and crawl delay; use it only when you have permission.
 
-### 1. Browser Launch
+## 2. Discover Pages
 
-A headless Chromium browser starts up using Playwright with stealth plugins. The stealth plugins prevent the browser from being detected as automated, which avoids getting blocked by anti-bot systems.
+Uncage looks for sitemap URLs listed in `robots.txt`. If none are available, it tries `/sitemap.xml` and `/sitemap_index.xml`. Sitemap indexes are followed recursively within safety limits. Only same-origin HTTP or HTTPS pages allowed by robots can be queued.
 
-### 2. Page Crawling
+The seed is always crawled first. Other candidates are ordered deterministically using sitemap priority, navigation links, inbound link count, shallower depth, and canonical URL as a tie-breaker. Sitemap pages start at depth 1.
 
-The crawler visits the seed URL first. It then discovers links on that page and adds them to a queue. Each link is visited in turn, up to the configured depth and page limits.
+`--max-depth` limits link depth from the seed; leaving it unset allows unlimited depth, and `0` keeps only the seed. `--priority-only` keeps the seed, navigation links, and sitemap entries with priority `0.5` or higher. `--max-pages` remains a hard cap and sitemaps do not increase it.
 
-Before crawling, the tool checks `robots.txt` (unless told to ignore it) to respect the site's crawling rules. If a sitemap is available, it uses that to discover pages as well.
+## 3. Capture Pages and Assets
 
-### 3. Network Interception
+Playwright loads each selected page and captures its rendered HTML and network resources. CSS, JavaScript, images, fonts, media, and other resources are saved locally and their URLs are rewritten for the export.
 
-While each page loads, every network request is intercepted. The tool looks at each response and sorts it by content type:
+`--allow-url` and `--block-url` filter asset URLs only. They do not control page navigation or robots rules. With robots enabled, Uncage waits at least the declared crawl delay between page navigations, while keeping a short jitter when the delay is smaller.
 
-- **HTML** is saved as page files.
-- **CSS** goes to `assets/css/`.
-- **JavaScript** goes to `assets/js/`.
-- **Images** go to `assets/images/`.
-- **Fonts** go to `assets/fonts/`.
-- **Other files** (video, WASM, JSON) go to their respective folders under `assets/`.
+## 4. Build the Static Export
 
-### 4. URL Rewriting
+Uncage rewrites internal links and asset references to local paths, then writes the pages and assets into the output folder. CSS is minified, but selectors are preserved by default. `--purge-css` opts in to removing selectors that appear unused; this can affect classes added dynamically by JavaScript.
 
-All URLs in the saved HTML and CSS files are rewritten to point to local paths instead of remote servers. For example, `https://cdn.example.com/style.css` becomes `assets/css/style-abc123.css`.
+## 5. Write the Quality Report
 
-This step also handles:
-- Relative URLs
-- CSS `url()` references
-- Inline styles
-- srcset attributes on images
+Each export includes `export-report.json` with page and asset totals, missing pages and assets, broken local references, and external resources. The Web UI shows a summary when the job completes.
 
-### 5. JavaScript Dependency Resolution
+## 6. Run Optional Plugin Hooks
 
-Modern websites use JavaScript modules that import other modules. The tool scans each downloaded JS file for `import` statements and dynamically imported modules, then downloads those dependencies too. This continues recursively until all dependencies are resolved.
-
-### 6. Static HTML Compilation
-
-Each crawled page's HTML is processed:
-- Duplicate meta tags and title tags are removed.
-- Analytics and tracking scripts are stripped (unless `--keep-analytics` is set).
-- Internal links between pages are rewritten to point to the correct local HTML files.
-
-### 7. CSS Purging (Optional)
-
-PurgeCSS runs over the CSS files and removes any classes that are not used in the HTML. This reduces file size. This step can be skipped with `--no-purge` if it removes classes that are added dynamically by JavaScript.
-
-### 8. Asset Consolidation
-
-During crawling, assets are saved under `public/assets/`. In this final step, they are moved to the root `assets/` directory for a cleaner structure.
-
-### 9. Project Scaffolding
-
-The tool generates:
-- A `package.json` with a `preview` script.
-- A `README.md` with basic instructions.
-- An `asset-map.json` that maps original URLs to local file paths.
-
-## Output Structure
-
-```
-output/example.com/
-  index.html
-  about.html
-  contact.html
-  assets/
-    css/
-    js/
-    images/
-    fonts/
-    media/
-    wasm/
-    data/
-  asset-map.json
-  package.json
-  README.md
-```
+An optional trusted `uncage.config.ts` can add hooks for page capture, saved assets, HTML rewriting, and final assembly. Hooks work with direct CLI and Web UI exports. See the [plugin guide](https://github.com/Nightteye/uncage/blob/main/docs/PLUGIN-GUIDE.md) for the hook names and examples.
