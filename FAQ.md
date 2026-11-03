@@ -1,57 +1,61 @@
 # FAQ
 
-## What sites can Uncage clone?
+## What does Uncage export?
 
-Uncage works best with static sites built on frameworks like Framer, Webflow, and similar tools. It can also handle server-rendered sites and simple SPAs. Sites with heavy client-side rendering or login requirements may not export cleanly.
+Uncage exports standalone static HTML, CSS, and JavaScript. It captures what a browser can load; it does not copy a site's database, API, CMS, or server code. The experimental React cloner remains paused.
 
-## Does it clone the CMS or backend?
+## Which sites can it capture?
 
-No. Uncage only captures what the browser sees. It downloads the rendered HTML, CSS, JavaScript, images, and fonts. It does not copy databases, APIs, server logic, or CMS content management systems. The output is a static snapshot of the site as it appeared at the time of cloning.
+Uncage works with many rendered sites, including Framer, Webflow, and client-rendered sites. Login walls, CAPTCHAs, bot checks, external APIs, and content that appears only after special user actions may prevent a complete export.
 
-## Is this legal?
+## Does Uncage follow robots.txt?
 
-Uncage is a tool. What you do with it is your responsibility. Only clone sites you own or have explicit permission to copy. Respect copyright, terms of service, and robots.txt. The tool is intended for archiving, offline use, and development purposes.
+Yes, by default. It selects rules for the `Uncage` user agent, falling back to `*`, applies the longest matching `Allow` or `Disallow` rule, and honors `Crawl-delay`. If the policy cannot be fetched, Uncage warns and continues. If it disallows the seed, the crawl stops before page capture.
 
-## Does it work on Windows, macOS, and Linux?
+## What does priority-only do?
 
-Yes. Uncage runs on all three platforms. It uses Node.js and Playwright, both of which are cross-platform.
+It keeps the seed page, navigation links, and sitemap entries with priority `0.5` or higher. Sitemap discoveries do not raise the `--max-pages` cap. Use `--max-depth 0` to keep only the seed page.
 
-## Can I run multiple exports at the same time?
+## Can I ignore robots rules?
 
-Yes. The web UI supports up to 3 concurrent exports. Each one gets its own instance card with live progress. You can also queue more -- they will start automatically when a slot opens up.
+The CLI has `--ignore-robots`, and the Web UI has a robots toggle. Use either only when you have permission to ignore the site's rules. This also bypasses `Crawl-delay`.
 
-## Where are the exported files saved?
+## Does Uncage clone a backend or CMS?
 
-All exports go to the `output/` folder in the project root. Each export gets its own subfolder named after the site's hostname (for example, `output/example.com/`).
+No. Uncage captures the rendered pages and resources that the browser can access. It does not copy databases, server logic, or a content management system.
 
-## Can I deploy the exported files to a hosting service?
+## Can I run several exports together?
 
-Yes. The output is plain HTML, CSS, and JavaScript. You can upload it to any static hosting service like Netlify, Vercel, Cloudflare Pages, GitHub Pages, or any web server.
+The Web UI can run up to three exports at once. Additional jobs wait in the queue.
 
-## Why does the export look different from the original site?
+## Where are exported files saved?
 
-A few common reasons:
-- **Dynamic content**: Content loaded by JavaScript after page load may not appear.
-- **CSS purging**: The optimizer may have removed CSS classes that are applied dynamically. Try exporting with `--no-purge`.
-- **Missing assets**: Some resources (lazy-loaded images, web fonts loaded conditionally) may not have been intercepted during the crawl.
-- **External APIs**: If the site fetches data from an API, that data will not be available in the static export.
+Exports go under `output/<folder-name>/`. The folder contains the captured pages and assets, a preview script, and `export-report.json`.
 
-## Does it handle single-page applications (SPAs)?
+## What is in the export quality report?
 
-Partially. Uncage renders each page in a real browser, so it captures the fully rendered HTML. However, client-side routing in SPAs means that the crawler may not discover all routes. Use `--max-depth` and `--max-pages` to control how far it explores.
+`export-report.json` lists page and asset totals, missing pages and assets, broken local references, and external resources. The Web UI shows a summary when the export finishes.
 
-## What is "Safe mode"?
+## Why does the export look different from the original?
 
-Safe mode disables JavaScript execution in the browser. The crawler only downloads the raw HTML that the server sends, without running any scripts. This is faster and avoids errors from broken JavaScript, but it cannot render SPAs or sites that require JavaScript to display content.
+Common causes include content loaded after the capture, lazy-loaded assets, external API data, and behavior that needs a live server. CSS selectors are preserved by default. If you used `--purge-css`, try again without it because dynamic classes may not appear in the captured HTML.
+
+## Does it handle single-page applications?
+
+Partially. Uncage uses a real browser to render JavaScript pages, but the export is still static. Client-side routes and API-loaded data may need manual work. `--safe-mode` disables JavaScript and therefore cannot render SPAs.
+
+## Can I customize a crawl with plugins?
+
+Yes. Add a trusted `uncage.config.ts` with hooks for captured pages, downloaded assets, HTML rewriting, or final assembly. See the [plugin guide](https://github.com/Nightteye/uncage/blob/main/docs/PLUGIN-GUIDE.md).
+
+## What version of Node.js do I need?
+
+Uncage v1.1.0 requires Node.js `22.13` or newer. Install Chromium with `npx playwright install chromium` before your first crawl.
+
+## Can I deploy an export?
+
+Yes. The output is static HTML, CSS, and JavaScript, so it can be uploaded to a static host. Preview the site and review `export-report.json` before deploying.
 
 ## Can I resume a failed export?
 
-Not currently. If an export fails or is interrupted, you need to start it again from scratch. The previous partial output will remain in the `output/` folder.
-
-## How do I update Uncage?
-
-```bash
-cd uncage
-git pull
-npm install
-```
+No. Start a new export. Check the logs and `export-report.json` from any completed export to find missing files or references.
