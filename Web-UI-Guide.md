@@ -1,74 +1,59 @@
 # Web UI Guide
 
+The local browser UI is the easiest way to start and monitor exports.
+
 ## Opening the UI
 
-Run with `npx` (no installation required):
-
-```bash
-npx @nightteye/uncage
-```
-
-Or if installed globally:
-
-```bash
-uncage
-```
-
-Or from source in the cloned repo:
+From the Uncage source folder, run:
 
 ```bash
 npm start
 ```
 
-This launches the web interface at `http://localhost:8787`. Your default browser will open automatically.
+For a published npm version, run `npx @nightteye/uncage` after that version is available on npm. The UI opens at `http://localhost:8787` by default. Use `--port 9000` to choose another port.
 
-## Cloning a Site
+## Starting an Export
 
-1. Paste the full URL of the site you want to clone into the URL field (for example, `https://example.com`).
-2. Optionally set a custom output folder name. It defaults to the site's hostname.
-3. Click "Start Export".
+1. Paste the full site URL, such as `https://example.com`.
+2. Optionally choose an output folder name. By default, Uncage uses the site's hostname.
+3. Open **Advanced** to change crawl or capture settings.
+4. Click **Start Export** and follow the progress on the instance card.
 
-An instance card will appear showing live progress. You can paste another URL and start a second export right away -- up to 3 run at the same time.
+The UI can run up to three exports at a time. Extra exports wait in the queue.
 
 ## Instance Cards
 
-Each export gets its own card in the grid. The card shows:
+Each card shows the job status and live log. When the export finishes, use the card to open the local preview, download the ZIP, or view the quality report. Cards remain available after a page refresh.
 
-- **Status pill** -- Queued, Running, Done, or Failed.
-- **Live terminal** -- A scrolling log of what the cloner is doing.
-- **Preview button** -- Opens the cloned site in a new tab (appears when done).
-- **ZIP button** -- Downloads the entire export as a `.zip` file.
-
-Cards survive page refreshes. If you reload or switch tabs and come back, your instances will still be there.
-
-## Export Options
-
-Click the "Advanced" toggle below the URL field to see these options:
+## Advanced Options
 
 | Option | Default | What it does |
 |--------|---------|--------------|
-| Max pages | 50 | Maximum number of pages to crawl. |
-| Timeout | 30000 ms | How long to wait for each page to load. |
-| Max link depth | Unlimited | 0 means only the page you entered. 1 means that page plus pages it links to. And so on. |
-| Headless | On | When off, you can watch the browser crawl in real time. |
-| Respect robots.txt | On | Follows the site's crawling rules. |
-| Priority pages only | Off | When on, only crawls pages with a sitemap priority of 0.5 or higher. |
-| Safe mode | Off | Disables JavaScript. Faster but cannot render single-page apps. |
-| Skip JS dependency scanning | Off | Skips the step that finds and downloads JavaScript module imports. |
-| Keep analytics | Off | Preserves tracking scripts like Google Analytics. |
-| Skip CSS purge | Off | Keeps all CSS classes. Turn this on if the export looks broken. |
+| Max pages | `50` | Hard limit on the number of pages in the export. |
+| Timeout | `30000 ms` | Navigation timeout for each page. |
+| Max link depth | Unset (unlimited) | Limits link depth from the seed. `0` keeps only the seed page. |
+| Headless browser | On | Turn off to watch Chromium while it crawls. |
+| Respect robots.txt and crawl delay | On | Follow the site's robots rules and declared `Crawl-delay`. Turn off only when you have permission to ignore them. |
+| Priority pages only | Off | Keep the seed, navigation links, and sitemap pages with priority `0.5` or higher. |
+| Safe mode | Off | Disable JavaScript. This can be faster but does not render SPAs. |
+| Skip JS dependency scanning | Off | Skip recursive discovery of imported JavaScript modules. |
+| Keep analytics | Off | Retain third-party tracking scripts. |
+| Purge unused CSS | Off | Remove selectors that look unused. Leave off to preserve selectors used by dynamic JavaScript. |
 
-## Output Files
+The `--max-pages` limit remains in effect when Uncage finds extra pages in a sitemap. The robots toggle controls page crawling policy; asset allow/block filters are separate CLI options.
 
-Exports are saved to `output/<folder-name>/`. Each export contains:
+## Export Quality Report
 
-- HTML files for every crawled page.
-- An `assets/` folder with CSS, JavaScript, images, fonts, and other resources.
-- A `package.json` with a `preview` script for local testing.
-- A `README.md` with basic instructions.
+When a job finishes, Uncage creates `export-report.json` in the output folder. The UI report summarizes page and asset totals, missing pages or assets, broken local references, and external resources. Use it to spot things to review before deploying the export.
+
+## Preview and Download
+
+The UI starts a local preview server for completed exports and shows its link on the card. Use the ZIP button to download the complete static export. The ZIP contains HTML, CSS, JavaScript, assets, and the report.
 
 ## Tips
 
-- If a site looks broken after exporting, try turning on "Skip CSS purge". The purger sometimes removes classes that are added dynamically by JavaScript.
-- Use "Max link depth: 0" if you only want a single page, not the whole site.
-- The "Safe mode" option is useful for simple static sites. It skips JavaScript rendering, which makes the export much faster.
+- Use **Max link depth: 0** for one page only.
+- Use **Priority pages only** to focus on the seed, navigation, and high-priority sitemap entries.
+- If you want to keep every CSS selector, leave **Purge unused CSS** off. This is the default.
+- If the crawler skips the seed, check whether `robots.txt` disallows it. Ignore the rules only when authorized.
+- Preview the output and check `export-report.json` before deployment.
